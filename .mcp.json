@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "yaneuraou": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["${CLAUDE_PROJECT_DIR:-.}/src/server.js"],
+      "env": {
+        "YANEURAOU_PATH": "${YANEURAOU_PATH}",
+        "YANEURAOU_EVAL_DIR": "${YANEURAOU_EVAL_DIR:-}",
+        "YANEURAOU_THREADS": "${YANEURAOU_THREADS:-}",
+        "YANEURAOU_HASH": "${YANEURAOU_HASH:-}"
+      },
+      "timeout": 3600000
+    }
+  }
+}

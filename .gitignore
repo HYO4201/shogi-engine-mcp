@@ -1,0 +1,3 @@
+node_modules/
+analysis/*.kif
+.claude/settings.local.json
