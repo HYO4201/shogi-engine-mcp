@@ -17,59 +17,118 @@
 
 ## 必要なもの
 
-- Node.js 18以上
-- Claude Code
-- やねうら王の実行ファイルと評価関数（NNUE。水匠などの nn.bin）
+| もの | 入手先・確認方法 |
+|---|---|
+| Node.js 18以上 | https://nodejs.org/ （`node -v` で確認） |
+| Git | https://git-scm.com/ （`git --version` で確認） |
+| Claude Code | https://claude.com/claude-code （`claude --version` で確認） |
+| やねうら王の実行ファイル | https://github.com/yaneurao/YaneuraOu/releases |
+| NNUE評価関数（nn.bin） | 水匠5など、やねうら王のNNUE（halfkp_256x2-32-32）に対応したもの。それぞれの配布元から入手 |
+
+Windowsでリリース版を使う場合は、`.7z` を展開するための7-Zip（https://www.7-zip.org/ ）も用意してください。
 
 ## セットアップ
 
-### 1. このフォルダの準備
+以下の手順を上から順に進めます。例では、作業フォルダを `C:\shogi`（Windows）、`~/shogi`（Mac・Linux）としています。
+
+### 1. このリポジトリを取得する
 
 ```
+cd C:\shogi                 # Mac・Linux は cd ~/shogi
+git clone https://github.com/HYO4201/shogi-engine-mcp.git
 cd shogi-engine-mcp
 npm install
 npm test
 ```
 
-`npm test` は付属のダミーエンジンで動作を確認します。「ok」が2行出れば大丈夫です。
+`npm test` は付属のダミーエンジンで動作を確認します（この時点ではやねうら王は不要です）。次の2行が出れば大丈夫です。
 
-### 2. やねうら王の準備
+```
+ok  ルール・表記・SFEN・KIF
+ok  エンジン連携（ダミーエンジン）
+```
 
-- **Windows：** やねうら王の公式GitHubのリリースページ（https://github.com/yaneurao/YaneuraOu/releases）から実行ファイルを入手します。お使いのCPUに合ったもの（多くのPCは AVX2 版）を選んでください。
-- **Mac・Linux：** ソースからビルドします。
+### 2. やねうら王と評価関数を用意する
 
-  ```
-  git clone https://github.com/yaneurao/YaneuraOu
-  cd YaneuraOu/source
-  make -j normal TARGET_CPU=AVX2        # Intel/AMD
-  make -j normal TARGET_CPU=APPLEM1     # Apple Silicon の Mac
-  ```
+#### Windows
 
-  ビルドの詳細は公式リポジトリの説明を確認してください。
-- **評価関数：** 評価関数（nn.bin）を、実行ファイルと同じ場所の `eval` フォルダに置きます。別の場所に置く場合は、環境変数 `YANEURAOU_EVAL_DIR` でそのフォルダを指定します。
+1. リリースページから、Windows用の実行ファイル一式（`yaneuraou-V〇〇〇-git-win64-all.7z` など）をダウンロードし、`C:\shogi\YaneuraOu` に展開します。
+2. 展開したフォルダの中の `NNUE_halfkp_256x2_32_32` フォルダを使います。CPUの種類ごとに実行ファイルが入っているので、自分のPCに合うものを選びます。
+
+   | ファイル名の末尾 | 使うPC |
+   |---|---|
+   | `_AVX2.exe` | 多くのIntel・AMDのPC（迷ったらこれ） |
+   | `_ZEN2.exe` | AMD Ryzen（Zen2以降） |
+   | `_AVX512.exe` など | 対応するCPUだけ。起動しなければ AVX2 版に戻す |
+   | `_SSE42.exe` | 古いPCで AVX2 版が起動しないとき |
+
+3. 同じフォルダに `eval` フォルダを作り、評価関数の `nn.bin` を入れます。
+
+   ```
+   C:\shogi\YaneuraOu\NNUE_halfkp_256x2_32_32\
+   ├─ YaneuraOu_NNUE_halfkp_256x2_32_32-V〇〇〇Git_AVX2.exe
+   └─ eval\
+      └─ nn.bin
+   ```
+
+#### Mac・Linux
+
+ソースからビルドします。詳しくは公式リポジトリの説明を確認してください。
+
+```
+cd ~/shogi
+git clone https://github.com/yaneurao/YaneuraOu
+cd YaneuraOu/source
+make -j normal TARGET_CPU=AVX2        # Intel/AMD
+make -j normal TARGET_CPU=APPLEM1     # Apple Silicon の Mac
+mkdir -p eval                         # ここに nn.bin を入れる
+```
+
+できあがる実行ファイルは `YaneuraOu-by-gcc` です。評価関数の `nn.bin` は、実行ファイルと同じ場所の `eval` フォルダに置きます。
+
+> 評価関数を別の場所に置く場合は、環境変数 `YANEURAOU_EVAL_DIR` でそのフォルダを指定します。
 
 ### 3. エンジンの場所を設定して動作確認
 
-macOS・Linux：
-```
-export YANEURAOU_PATH="/path/to/YaneuraOu/source/YaneuraOu-by-gcc"
-node src/cli.js info
-```
+環境変数 `YANEURAOU_PATH` に、**実行ファイルの絶対パス**を設定します。
 
 Windows（PowerShell）：
 ```
-setx YANEURAOU_PATH "C:\shogi\YaneuraOu\YaneuraOu_NNUE-tournament-clang++-avx2.exe"
-# setx のあとはターミナルを開き直す
+setx YANEURAOU_PATH "C:\shogi\YaneuraOu\NNUE_halfkp_256x2_32_32\YaneuraOu_NNUE_halfkp_256x2_32_32-V〇〇〇Git_AVX2.exe"
+```
+
+`setx` で設定した値は、新しく開いたターミナルから有効になります。ターミナルを開き直してから確認します。
+
+```
+cd C:\shogi\shogi-engine-mcp
 node src/cli.js info
 ```
 
-「〜に接続しました」と出れば成功です。
+macOS・Linux：
+```
+export YANEURAOU_PATH="$HOME/shogi/YaneuraOu/source/YaneuraOu-by-gcc"
+cd ~/shogi/shogi-engine-mcp
+node src/cli.js info
+```
 
-### 4. Claude Codeに登録
+`export` の行を `~/.zshrc` や `~/.bashrc` に書いておくと、次回から設定し直さずに済みます。
+
+`YaneuraOu NNUE ...（yaneurao）に接続しました` のように表示されれば成功です。うまくいかないときは、下の「困ったとき」を見てください。
+
+### 4. Claude Codeから使う
 
 **方法A：このフォルダで使う（おすすめ）**
 
-付属の `.mcp.json` が、このフォルダをプロジェクトとして開いたときに自動で読み込まれます。手順3で環境変数 `YANEURAOU_PATH` を設定してから、このフォルダで `claude` を起動してください。初回はサーバーの使用許可を聞かれるので承認します。将棋解析の手順をまとめたスキル（`.claude/skills/shogi-analysis`）も一緒に使われます。
+```
+cd C:\shogi\shogi-engine-mcp      # Mac・Linux は cd ~/shogi/shogi-engine-mcp
+claude
+```
+
+- 付属の `.mcp.json` が自動で読み込まれ、MCPサーバー `yaneuraou` が使えるようになります。
+- 初回は、このプロジェクトのMCPサーバーを使うかどうかを聞かれるので、承認します。
+- Claude Codeの中で `/mcp` と入力し、`yaneuraou` が接続済み（connected）になっていれば準備完了です。
+- 将棋解析の手順をまとめたスキル（`.claude/skills/shogi-analysis`）も一緒に読み込まれます。
+- `YANEURAOU_PATH` を設定する前に起動した Claude Code からは、エンジンが見つかりません。設定してから起動し直してください。
 
 **方法B：どのフォルダからでも使う**
 
